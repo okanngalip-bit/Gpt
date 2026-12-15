@@ -23,11 +23,11 @@ jobs:
           if command -v ffprobe >/dev/null; then ffprobe -v error -show_entries stream=codec_name,width,height:format=duration -of json cherti.mp4; fi
       - name: Publish only MP4 to public Gpt1
         env:
-          GH_TOKEN: ${{ secrets.GPT1_PUBLISH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GPT1_PUBLISH_TOKEN || secrets.ODDI }}
         run: |
           set -euo pipefail
           if [[ -z "$GH_TOKEN" ]]; then
-            echo "::error::Set GPT1_PUBLISH_TOKEN in private Gpt repository."
+            echo "::error::Set GPT1_PUBLISH_TOKEN or ODDI in private Gpt repository."
             exit 1
           fi
           gh release create cherti-2026-01 cherti.mp4 --repo okanngalip-bit/Gpt1 --target main --title "Черти в чарте — 2026" --notes "Геймплей: Orbital - No Copyright Gameplay (Creative Commons Attribution, по каталогу DocuForge). Источник: https://youtu.be/weAUrmRLpnk. Монтаж, субтитры и ИИ-озвучка."
