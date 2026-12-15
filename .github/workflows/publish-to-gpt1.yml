@@ -1,0 +1,33 @@
+name: Publish finished video to Gpt1
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'cherti/publish-request.txt'
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch completed video from private release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download cherti-49477373717-1 --repo "$GITHUB_REPOSITORY" --pattern cherti.mp4
+          test "$(stat -c %s cherti.mp4)" = 59332857
+          ffprobe -v error -show_entries stream=codec_name,width,height:format=duration -of json cherti.mp4
+      - name: Publish only MP4 to public Gpt1
+        env:
+          GH_TOKEN: ${{ secrets.GPT1_PUBLISH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Set GPT1_PUBLISH_TOKEN in private Gpt repository."
+            exit 1
+          fi
+          gh release create cherti-2026-01 cherti.mp4 --repo okanngalip-bit/Gpt1 --target main --title "Черти в чарте — 2026" --notes "Геймплей: Orbital - No Copyright Gameplay (Creative Commons Attribution, по каталогу DocuForge). Источник: https://youtu.be/weAUrmRLpnk. Монтаж, субтитры и ИИ-озвучка."
+          gh release view cherti-2026-01 --repo okanngalip-bit/Gpt1 --json url,assets
