@@ -1,0 +1,64 @@
+name: Cherti video
+on:
+  workflow_dispatch:
+    inputs:
+      segment:
+        description: GTA Mega Ramp segment (00–04)
+        type: choice
+        options: ['00','01','02','03','04']
+        default: '00'
+  push:
+    paths:
+      - 'cherti/voice.mp3'
+      - 'cherti/render.py'
+      - '.github/workflows/cherti-video.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile cherti/render.py
+  render:
+    needs: check
+    if: github.event.repository.private && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.added, 'cherti/voice.mp3') || contains(github.event.head_commit.modified, 'cherti/voice.mp3'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VOICEOVER_URL: ${{ secrets.VOICEOVER_URL }}
+      SEGMENT: ${{ inputs.segment || '00' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python -m pip install faster-whisper==1.2.1
+      - name: Obtain voice and gameplay
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$VOICEOVER_URL" ]]; then
+            curl --fail --silent --show-error --location --retry 2 --max-time 120 "$VOICEOVER_URL" -o voice.mp3
+          elif [[ -s cherti/voice.mp3 ]]; then
+            cp cherti/voice.mp3 voice.mp3
+          else
+            echo "::error::Set repository secret VOICEOVER_URL or add cherti/voice.mp3 in the private repository."
+            exit 1
+          fi
+          case "$SEGMENT" in 00|01|02|03|04) ;; *) exit 1 ;; esac
+          curl --fail --silent --show-error --location --retry 2 --max-time 180 "https://raw.githubusercontent.com/Prixeree/docuforge-assets/main/clips/hd/weAUrmRLpnk_${SEGMENT}.mp4" -o game.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of json game.mp4
+      - name: Render
+        run: python cherti/render.py
+      - name: Save video
+        uses: actions/upload-artifact@v4
+        with:
+          name: cherti-video
+          path: output/
+          retention-days: 7
+          if-no-files-found: error
