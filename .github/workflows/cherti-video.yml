@@ -10,6 +10,7 @@ on:
   push:
     paths:
       - 'cherti/voice.mp3'
+      - 'cherti/voice-url.txt'
       - 'cherti/render.py'
       - '.github/workflows/cherti-video.yml'
 permissions:
@@ -22,7 +23,7 @@ jobs:
       - run: python3 -m py_compile cherti/render.py
   render:
     needs: check
-    if: github.event.repository.private && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.added, 'cherti/voice.mp3') || contains(github.event.head_commit.modified, 'cherti/voice.mp3'))
+    if: github.event.repository.private
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -42,7 +43,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -z "$VOICEOVER_URL" && -s cherti/voice-url.txt && ! -s cherti/voice.mp3 ]]; then
+            VOICEOVER_URL="$(cat cherti/voice-url.txt)"
+          fi
           if [[ -n "$VOICEOVER_URL" ]]; then
+            echo "::add-mask::$VOICEOVER_URL"
             curl --fail --silent --show-error --location --retry 2 --max-time 120 "$VOICEOVER_URL" -o voice.mp3
           elif [[ -s cherti/voice.mp3 ]]; then
             cp cherti/voice.mp3 voice.mp3
@@ -52,6 +57,7 @@ jobs:
           fi
           case "$SEGMENT" in 00|01|02|03|04) ;; *) exit 1 ;; esac
           curl --fail --silent --show-error --location --retry 2 --max-time 180 "https://raw.githubusercontent.com/Prixeree/docuforge-assets/main/clips/hd/weAUrmRLpnk_${SEGMENT}.mp4" -o game.mp4
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of json voice.mp3
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of json game.mp4
       - name: Render
         run: python cherti/render.py

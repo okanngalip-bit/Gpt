@@ -61,8 +61,8 @@ def main():
     if total<=0 or total>300: raise ValueError("Voice must be 0–300 seconds")
     Path(args.output).parent.mkdir(parents=True,exist_ok=True)
     make_subs(args.voice,total)
-    run("ffmpeg","-hide_banner","-loglevel","error","-y","-stream_loop","-1","-i",args.game,"-i",args.voice,"-map","0:v:0","-map","1:a:0","-vf","scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=30,ass=captions.ass","-af","loudnorm=I=-16:TP=-1.5:LRA=11","-t",str(total),"-c:v","libx264","-preset","fast","-crf","19","-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","-movflags","+faststart",args.output)
+    run("ffmpeg","-hide_banner","-loglevel","error","-y","-stream_loop","-1","-i",args.game,"-i",args.voice,"-map","0:v:0","-map","1:a:0","-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=60,ass=captions.ass","-af","loudnorm=I=-16:TP=-1.5:LRA=11","-t",str(total),"-c:v","libx264","-preset","fast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","-movflags","+faststart",args.output)
     run("ffprobe","-v","error","-show_entries","stream=codec_name,width,height:format=duration,size","-of","json",args.output)
-    Path(args.output).parent.joinpath("credits.txt").write_text("Gameplay: GTA 5 Mega Ramp Stunts — GTA Stunts CC (per DocuForge catalog). https://www.youtube.com/watch?v=weAUrmRLpnk\nCC BY 3.0: https://creativecommons.org/licenses/by/3.0/\nCatalog: https://github.com/Prixeree/docuforge-assets\nEdits: cropped, muted, captions and narration added. Check original license before publishing; include attribution in post description.\n",encoding="utf-8")
+    Path(args.output).parent.joinpath("credits.txt").write_text("Gameplay: GTA 5 Mega Ramp Stunts — Orbital - No Copyright Gameplay (per DocuForge catalog). https://www.youtube.com/watch?v=weAUrmRLpnk\nCreative Commons Attribution (per catalog; verify original license)\nCatalog: https://github.com/Prixeree/docuforge-assets\nEdits: cropped, muted, captions and narration added. Check original license before publishing; include attribution in post description.\n",encoding="utf-8")
 if __name__=="__main__":
     main()
