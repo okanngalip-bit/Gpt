@@ -1,0 +1,23 @@
+name: Cherti media handoff
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cherti-media-handoff.yml'
+permissions:
+  contents: read
+jobs:
+  handoff:
+    if: github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Obtain temporary single-file URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=$(curl --silent --show-error --fail --max-time 30 --output /dev/null --write-out '%{redirect_url}' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/octet-stream' -H 'X-GitHub-Api-Version: 2022-11-28' "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/883634193")
+          case "$url" in https://release-assets.githubusercontent.com/*|https://objects.githubusercontent.com/*|https://github-releases.githubusercontent.com/*) ;; *) echo 'No usable temporary asset redirect'; exit 1 ;; esac
+          printf 'TEMP_MEDIA_URL=%s\n' "$url"
