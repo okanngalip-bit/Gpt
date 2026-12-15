@@ -23,6 +23,8 @@ jobs:
       - run: python3 -m py_compile cherti/render.py
   render:
     needs: check
+    permissions:
+      contents: write
     if: github.event.repository.private
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -61,6 +63,16 @@ jobs:
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of json game.mp4
       - name: Render
         run: python cherti/render.py
+      - name: Publish MP4 to private Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s output/cherti.mp4
+          tag="cherti-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" output/cherti.mp4 output/credits.txt --target "$GITHUB_SHA" --title "Черти в чарте — $GITHUB_RUN_NUMBER" --notes "Готовый MP4. Источник геймплея указан в credits.txt."
+          gh release view "$tag" --json url,assets
       - name: Save video
         uses: actions/upload-artifact@v4
         with:
